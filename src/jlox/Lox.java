@@ -18,6 +18,7 @@ public class Lox {
 	    } else if (args.length == 1) { // run when path file given
 	    	runFile(args[0]);
 	    } else { // activate REPL
+	    	System.out.println("REPL");
 	    	runPrompt();
 	    }
 	}
@@ -36,7 +37,7 @@ public class Lox {
 		BufferedReader reader = new BufferedReader(input);
 		
 		while(true) {
-			System.out.println("> ");
+			System.out.print("> ");
 			String line = reader.readLine();
 		    if (line == null) break;
 		    run(line);
