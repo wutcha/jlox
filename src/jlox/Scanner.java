@@ -50,7 +50,7 @@ public class Scanner {
 		tokens.add(new Token(EOF, "", null, line));
 		return tokens;
 	}
-		
+
 	private void scanToken() {
 		char c = advance();
 		switch (c) {
@@ -63,7 +63,13 @@ public class Scanner {
 	    case '-': addToken(MINUS); break;
 	    case '+': addToken(PLUS); break;
 	    case ';': addToken(SEMICOLON); break;
-	    case '*': addToken(STAR); break;
+	    case '*': 
+	    	if (match('/')) {
+	    		Lox.error(line, "Open-ended comment.");
+	    	} else {
+	    		addToken(STAR);
+	    	}
+	    	break;
 	    case '!': addToken(match('=') ? BANG_EQUAL: BANG); break;
 	    case '=': addToken(match('=') ? EQUAL_EQUAL : EQUAL); break;
 	    case '<': addToken(match('=') ? LESS_EQUAL : LESS); break;
@@ -71,6 +77,8 @@ public class Scanner {
 	    case '/':
 	    	if (match('/')) {
 	    		while (peek() != '\n' && !isAtEnd()) advance();
+	    	} else if (match('*')){
+	    		multicomment();
 	    	} else {
 	    		addToken(SLASH);
 	    	}
@@ -82,11 +90,6 @@ public class Scanner {
 	    	line++;
 	    	break;
 	    case '"' : string(); break;
-	    case 'o':
-	    	if (match('r')) {
-	    		addToken(OR);
-	    	}
-	    	break;
 	    default:
 	    	if(isDigit(c)) {
 	    		number();
@@ -121,7 +124,7 @@ public class Scanner {
 	}
 	
 	private boolean isAlpha(char c) {
-		return (c >= 'a' && c <= 'z') || (c >= 'A' || c <= 'Z') || c == '_';
+		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
 	}
 	
 	private boolean isAlphaNumeric(char c) {
@@ -174,10 +177,11 @@ public class Scanner {
 		
 		addToken(NUMBER, Double.parseDouble(source.substring(start, current)));
 	}
-		
+	
 	private void identifier() {
-		while (isAlphaNumeric(peek())) advance();
-		
+		while (isAlphaNumeric(peek())) {
+			advance();
+		}
 		String text = source.substring(start, current);
 		TokenType type = keywords.get(text);
 		if (type == null) type = IDENTIFIER;
@@ -185,4 +189,20 @@ public class Scanner {
 		addToken(type);
 	}
 	
+	private void multicomment() {
+		int nest = 1;
+		while(!isAtEnd() && nest > 0) {
+			char c = advance();
+			if(c == '\n') line++;
+			else if(c == '/' && !isAtEnd() && match('*')) {
+				nest++;
+			}else if(c == '*' && !isAtEnd() && match('/')) {
+				nest--;
+			}
+		}
+		if (nest != 0) {
+			Lox.error(line, "Unterminated comment.");
+			return;
+		}
+	}
 }
